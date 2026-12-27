@@ -1,0 +1,36 @@
+name: Pico W
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas
+        run: |
+          cmake -S pico/test -B build/test
+          cmake --build build/test
+          ctest --test-dir build/test --output-on-failure
+      - name: Herramientas
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          git clone --depth 1 --branch 2.3.1 https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
+          git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1 lib/tinyusb lib/cyw43-driver lib/lwip
+      - name: Compilar
+        run: |
+          export PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"
+          cmake -S pico -B build/pico -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/pico -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gokart-uf2
+          path: build/pico/gokart.uf2
+          if-no-files-found: error
