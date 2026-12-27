@@ -17,18 +17,34 @@ Comprueba primero que tu placa sea **una sola, con los dos motores conectados a 
 
 1. Conecta el ST-LINK V2 a los pads de la placa: **GND, SWDIO y SWCLK. No conectes los 3.3 V del ST-LINK**, porque puede quemar la placa.
 2. Conecta la batería. **Mantén presionado el botón de encendido durante todo el desbloqueo y la carga**; si lo sueltas, la placa se apaga a la mitad.
-3. Desbloquea el chip con OpenOCD (solo la primera vez):
+3. Sigue una de estas dos opciones.
+
+### Opción A: STM32 ST-LINK Utility (Windows)
+
+Necesitas `hoverboard_VARIANT_USART.hex`, que está en los archivos del proyecto. Es el firmware de la opción B ya compilado, sin cambios (licencia GPL-3.0, [código fuente](https://github.com/EFeru/hoverboard-firmware-hack-FOC/tree/4f141cbc97b297e194fd58e56444bd0322f902ac)).
+
+1. **Target > Connect**. Mira a la derecha **Device ID**: debe ser **0x414** (High-density). Si es 0x410 (Medium-density), detente: es otro tipo de placa. Conectar no borra nada.
+2. Si sale `Can not read memory!`, el chip está bloqueado. En **Target > Option Bytes**, pon **Read Out Protection** en **Disabled** y presiona **Apply**. **Este es el paso que borra el firmware original.** Después vuelve a **Target > Connect**.
+3. **File > Open file** y elige `hoverboard_VARIANT_USART.hex`.
+4. **Target > Program & Verify**. La dirección debe ser `0x08000000`. Presiona **Start** y espera a que termine la verificación.
+5. **Target > Disconnect**, suelta el botón y desconecta el ST-LINK.
+
+### Opción B: OpenOCD y PlatformIO
+
+1. Desbloquea el chip con OpenOCD (solo la primera vez):
    ```
    openocd -f interface/stlink-v2.cfg -f target/stm32f1x.cfg -c init -c "reset halt" -c "stm32f1x unlock 0" -c "reset halt" -c exit
    ```
    Después quita y pon la alimentación de la placa.
-4. Con [PlatformIO](https://platformio.org) instalado, descarga y carga el firmware. No hay que editar nada:
+2. Con [PlatformIO](https://platformio.org) instalado, descarga y carga el firmware. No hay que editar nada:
    ```
    git clone https://github.com/EFeru/hoverboard-firmware-hack-FOC
    cd hoverboard-firmware-hack-FOC
    git checkout 4f141cbc97b297e194fd58e56444bd0322f902ac
    pio run -e VARIANT_USART -t upload
    ```
+
+### Comprobación
 
 Al encenderla debe sonar una melodía y luego tres pitidos graves que se repiten: significa "no recibo órdenes", y es lo correcto porque el Pico aún no está.
 
